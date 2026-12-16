@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: seasonal-travel-companion
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python app.py
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8"
+      - key: EMBEDDING_PROVIDER
+        value: lightweight
+      - key: OPENAI_BASE_URL
+        value: https://api.groq.com/openai/v1
+      - key: OPENAI_PLANNER_MODEL
+        value: openai/gpt-oss-120b
+      - key: PLANNER_MAX_TOKENS
+        value: "3000"
+      - key: RETRIEVAL_CITY_REQUIRED_N
+        value: "3"
+      - key: RETRIEVAL_CITY_INTEREST_N
+        value: "5"
+      - key: RETRIEVAL_COMMON_N
+        value: "2"
+      - key: OPENAI_API_KEY
+        sync: false

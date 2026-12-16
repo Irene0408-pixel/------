@@ -4,12 +4,14 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import html
+import os
 from typing import Iterable, Iterator
 
 import gradio as gr
 
 import config
 import coverage
+import ingest
 import planner
 import researcher
 import retriever
@@ -705,7 +707,23 @@ def create_app() -> gr.Blocks:
     return demo
 
 
+def ensure_knowledge_ingested() -> None:
+    """Auto-ingest seed Markdown files when ChromaDB is empty or provider changed."""
+    collection = ingest.get_chroma_collection(create_if_missing=True)
+    col_meta = collection.metadata or {}
+    if collection.count() == 0 or col_meta.get("embedding_provider") != config.EMBEDDING_PROVIDER:
+        ingest.ingest_files(reset=True)
+
+
 if __name__ == "__main__":
+    ensure_knowledge_ingested()
     app = create_app()
     journal_theme = gr.themes.Soft(primary_hue="blue", neutral_hue="slate")
-    app.launch(theme=journal_theme, css=JOURNAL_CSS)
+    server_name = os.getenv("GRADIO_SERVER_NAME", "0.0.0.0")
+    server_port = int(os.getenv("PORT", os.getenv("GRADIO_SERVER_PORT", "7860")))
+    app.launch(
+        theme=journal_theme,
+        css=JOURNAL_CSS,
+        server_name=server_name,
+        server_port=server_port,
+    )

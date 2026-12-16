@@ -10,13 +10,14 @@ from __future__ import annotations
 import argparse
 from collections import Counter
 from dataclasses import dataclass
+import hashlib
+import math
 from pathlib import Path
 import re
 from typing import Any
 
 import chromadb
 from chromadb.api.types import Documents, EmbeddingFunction, Embeddings
-from chromadb.utils.embedding_functions import DefaultEmbeddingFunction
 from openai import OpenAI
 import yaml
 
@@ -59,10 +60,58 @@ class OpenAIEmbedder(EmbeddingFunction[Documents]):
         return embeddings
 
 
+class LightweightCJKEmbedder(EmbeddingFunction[Documents]):
+    """Zero-dependency hashed CJK/word n-gram embedding for 512MB cloud free tiers."""
+
+    DIM = 384
+    _TOKEN_RE = re.compile(r"[a-z0-9]+|[\u4e00-\u9fff\u3040-\u30ff]+")
+
+    def _embed_one(self, text: str) -> list[float]:
+        vec = [0.0] * self.DIM
+        lowered = text.lower().strip()
+        if not lowered:
+            vec[0] = 1.0
+            return vec
+
+        tokens = self._TOKEN_RE.findall(lowered)
+        for token in tokens:
+            if token.isascii():
+                self._add_feature(vec, f"w:{token}", 1.5)
+                continue
+            # CJK character 1-grams, 2-grams, and 3-grams
+            length = len(token)
+            for i in range(length):
+                self._add_feature(vec, f"c1:{token[i]}", 1.0)
+                if i + 2 <= length:
+                    self._add_feature(vec, f"c2:{token[i:i+2]}", 1.8)
+                if i + 3 <= length:
+                    self._add_feature(vec, f"c3:{token[i:i+3]}", 1.4)
+
+        norm = math.sqrt(sum(v * v for v in vec))
+        if norm > 0:
+            vec = [v / norm for v in vec]
+        else:
+            vec[0] = 1.0
+        return vec
+
+    def _add_feature(self, vec: list[float], feat: str, weight: float) -> None:
+        digest = hashlib.blake2b(feat.encode("utf-8"), digest_size=8).digest()
+        idx = int.from_bytes(digest[:4], "little") % self.DIM
+        sign = 1.0 if (digest[4] & 1) == 0 else -1.0
+        vec[idx] += sign * weight
+
+    def __call__(self, input: Documents) -> Embeddings:
+        return [self._embed_one(text) for text in input]
+
+
 def get_embedding_function() -> EmbeddingFunction[Documents]:
-    """Return the configured embedding function (`local` or `openai`)."""
+    """Return the configured embedding function (`lightweight`, `local`, or `openai`)."""
     provider = config.EMBEDDING_PROVIDER
+    if provider == "lightweight":
+        return LightweightCJKEmbedder()
     if provider == "local":
+        from chromadb.utils.embedding_functions import DefaultEmbeddingFunction
+
         return DefaultEmbeddingFunction()
     if provider == "openai":
         return OpenAIEmbedder(
@@ -70,7 +119,7 @@ def get_embedding_function() -> EmbeddingFunction[Documents]:
             model_name=config.OPENAI_EMBEDDING_MODEL,
         )
     raise ValueError(
-        f"不支援的 EMBEDDING_PROVIDER={provider!r}，請設定為 'local' 或 'openai'。"
+        f"不支援的 EMBEDDING_PROVIDER={provider!r}，請設定為 'lightweight'、'local' 或 'openai'。"
     )
 
 

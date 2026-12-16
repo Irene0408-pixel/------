@@ -1,3 +1,15 @@
+---
+title: 四季時序旅伴 — 智慧旅遊手帳規劃系統
+emoji: 🧭
+colorFrom: pink
+colorTo: blue
+sdk: gradio
+sdk_version: 6.33.0
+python_version: "3.12"
+app_file: app.py
+pinned: false
+---
+
 # 四季時序旅伴 — 通用智慧旅遊規劃系統
 
 以 **Metadata-Filtered RAG（ChromaDB + OpenAI/相容 API + Gradio）** 與 **導遊型 LLM Wiki（Obsidian Vault）** 雙軌實作的季節導向智慧旅遊規劃系統。系統依使用者輸入的「國家、城市、出發月份、天數、人物設定、預算等級、興趣偏好」，先檢查知識庫覆蓋程度，再透過嚴格過濾城市與月份（含全年通用資料與跨城市通用原則）檢索資料，最後載入 [`prompts/rag_rules.md`](prompts/rag_rules.md) 區塊 B 的通用旅遊原則生成結構化行程，並附帶可驗證來源與「有過濾／無過濾」季節錯置比較模式；同時於 [`wiki/`](wiki/index.md) 維護可直接在 Obsidian 閱讀的雙向連結知識庫。

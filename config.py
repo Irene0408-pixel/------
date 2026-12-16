@@ -35,7 +35,10 @@ OPENAI_PLANNER_MODEL: str = os.getenv("OPENAI_PLANNER_MODEL", "gpt-4o-mini").str
 PLANNER_MAX_TOKENS: int = _get_int("PLANNER_MAX_TOKENS", 0)
 OPENAI_RESEARCH_MODEL: str = os.getenv("OPENAI_RESEARCH_MODEL", "gpt-4o-mini").strip()
 OPENAI_WEB_SEARCH_TOOL: str = os.getenv("OPENAI_WEB_SEARCH_TOOL", "web_search").strip()
-EMBEDDING_PROVIDER: str = os.getenv("EMBEDDING_PROVIDER", "openai").strip().lower()
+_default_embed_provider = "local" if OPENAI_BASE_URL else "openai"
+EMBEDDING_PROVIDER: str = (
+    os.getenv("EMBEDDING_PROVIDER", _default_embed_provider).strip().lower()
+)
 OPENAI_EMBEDDING_MODEL: str = os.getenv(
     "OPENAI_EMBEDDING_MODEL", "text-embedding-3-small"
 ).strip()
