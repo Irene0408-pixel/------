@@ -25,7 +25,8 @@ DEFAULT_CITIES = ["札幌", "名古屋"]
 JOURNAL_CSS = """
 @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap');
 
-:root {
+:root, body, .dark {
+  color-scheme: light;
   --rose-quartz: #F7CAC9;
   --rose-deep: #B5696E;
   --rose-soft: #FDF2F2;
@@ -37,6 +38,12 @@ JOURNAL_CSS = """
   --card-border: #DCE3F0;
   --ink-main: #2A2F3A;
   --ink-muted: #616B7C;
+  --body-text-color: #2A2F3A;
+  --block-label-text-color: #4A5568;
+  --block-title-text-color: #2A2F3A;
+  --input-background-fill: #FFFFFF;
+  --background-fill-primary: #FFFFFF;
+  --background-fill-secondary: #F8FAFC;
 }
 
 body, .gradio-container {
@@ -89,25 +96,21 @@ body, .gradio-container {
 }
 
 .search-accordion {
-  background: rgb(240, 248, 255) !important;
-  border: 1px solid #C9D9EE !important;
-  border-top: 3px solid var(--serenity) !important;
+  background: var(--card-bg) !important;
+  border: 1px solid var(--card-border) !important;
+  border-top: 3px solid var(--rose-quartz) !important;
   border-radius: 16px !important;
-  box-shadow: 0 6px 20px rgba(146, 168, 209, 0.12) !important;
+  box-shadow: 0 6px 20px rgba(146, 168, 209, 0.10) !important;
   margin-bottom: 18px !important;
   overflow: hidden !important;
 }
 
-.search-accordion > div,
-.search-accordion .wrap,
-.search-accordion .label-wrap,
-.search-accordion .form {
-  background: rgb(240, 248, 255) !important;
-}
-
-.search-accordion .block {
-  background: #FFFFFF !important;
-  border-radius: 10px !important;
+.search-accordion label,
+.search-accordion span,
+.search-accordion input,
+.search-accordion textarea,
+.search-accordion button {
+  color: var(--ink-main) !important;
 }
 
 .results-card {
@@ -193,7 +196,8 @@ body, .gradio-container {
   margin: 10px 0;
 }
 
-.primary-action-btn button {
+.primary-action-btn button,
+.search-accordion .primary-action-btn button {
   background: linear-gradient(135deg, #88A1CF 0%, #6A86BA 100%) !important;
   border: 1px solid #6A86BA !important;
   color: #FFFFFF !important;
@@ -724,6 +728,7 @@ if __name__ == "__main__":
     app.launch(
         theme=journal_theme,
         css=JOURNAL_CSS,
+        js="() => { document.documentElement.classList.remove('dark'); document.body.classList.remove('dark'); }",
         server_name=server_name,
         server_port=server_port,
     )
